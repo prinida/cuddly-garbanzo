@@ -1,7 +1,7 @@
-﻿using Optimization.Interfaces.Algebra;
-using Optimization.Interfaces.Functions;
+﻿using Optimization.Algebra.Interfaces;
+using Optimization.Functions.Interfaces;
 
-namespace Optimization.Interfaces.Functionals;
+namespace Optimization.Functionals.Interfaces;
 
 public interface ILeastSquaresFunctional
 {
