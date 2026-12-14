@@ -10,7 +10,7 @@ using Optimization.Optimizers.Randomness;
 using Optimization.Optimizers.StopCriteria.Checkers;
 using Optimization.Optimizers.TemperatureSchedules;
 
-namespace Optimization.Optimizers.Base;
+namespace Optimization.Optimizers.Base.Methods;
 
 public sealed class SimulatedAnnealingOptimizer : IOptimizer
 {
@@ -56,11 +56,7 @@ public sealed class SimulatedAnnealingOptimizer : IOptimizer
         IVector? maximumParameters = default)
     {
         int dimension = initialParameters.Count;
-        if (dimension == 0)
-        {
-            throw new ArgumentException("Dimension of parameters must be non zero.");
-        }
-
+        
         var bounds = _boundsFactory.Create(minimumParameters, maximumParameters, dimension);
         
         var current = initialParameters.Clone();

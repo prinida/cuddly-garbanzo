@@ -2,7 +2,7 @@ using Optimization.Algebra.Fibonacci;
 using Optimization.Optimizers.FibonacciIterationsEstimation;
 using Optimization.Optimizers.StopCriteria.Checkers;
 
-namespace Optimization.Optimizers.LineSearch;
+namespace Optimization.Optimizers.LineSearch.Search;
 
 public sealed class FibonacciLineSearch : ILineSearch
 {

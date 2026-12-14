@@ -1,4 +1,4 @@
-namespace Optimization.Optimizers.LineSearch;
+namespace Optimization.Optimizers.LineSearch.Search;
 
 public interface ILineSearch
 {
