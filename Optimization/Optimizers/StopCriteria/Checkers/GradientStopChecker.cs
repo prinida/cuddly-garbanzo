@@ -4,12 +4,12 @@ using Optimization.Optimizers.StopCriteria.States;
 
 namespace Optimization.Optimizers.StopCriteria.Checkers;
 
-public sealed class ConjugateGradientStopChecker : IConjugateGradientStopChecker
+public sealed class GradientStopChecker : IGradientStopChecker
 {
     private readonly IIterationStopChecker _iteration;
     private readonly IStopCriterion<GradientInfo> _gradientNorm;
 
-    public ConjugateGradientStopChecker(
+    public GradientStopChecker(
         IIterationStopChecker iteration,
         IStopCriterion<GradientInfo> gradientNorm)
     {

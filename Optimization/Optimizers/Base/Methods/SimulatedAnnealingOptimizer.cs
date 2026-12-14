@@ -68,12 +68,12 @@ public sealed class SimulatedAnnealingOptimizer : IOptimizer
         for (int iteration = 0; ; iteration++)
         {
             int index = _random.Next(dimension);
-            double oldValue = current[index];
+            double oldValue = current.Get(index);
 
             double amplitude = _stepScale * Math.Pow(temperature * _inverseInitialTemperature, _temperatureStepExponent);
             double newValue = oldValue + _perturbation.Sample(oldValue, amplitude);
             newValue = bounds.Clamp(newValue, index);
-            current[index] = newValue;
+            current.Set(index, newValue);
 
             double neighborValue = objective.Value(function.Bind(current));
             double delta = neighborValue - currentValue;
@@ -85,7 +85,7 @@ public sealed class SimulatedAnnealingOptimizer : IOptimizer
             }
             else
             {
-                current[index] = oldValue;
+                current.Set(index, oldValue);
                 tracker.IncrementStagnation();
             }
 

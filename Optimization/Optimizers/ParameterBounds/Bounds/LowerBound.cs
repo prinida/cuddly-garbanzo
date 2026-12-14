@@ -8,5 +8,5 @@ public sealed class LowerBound : IParameterBounds
 
     public LowerBound(IVector min) => _min = min;
 
-    public double Clamp(double value, int index) => Math.Max(_min[index], value);
+    public double Clamp(double value, int index) => Math.Max(_min.Get(index), value);
 }

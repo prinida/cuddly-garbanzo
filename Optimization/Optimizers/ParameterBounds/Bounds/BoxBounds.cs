@@ -13,5 +13,5 @@ public sealed class BoxBounds : IParameterBounds
         _max = max;
     }
 
-    public double Clamp(double value, int index) => Math.Clamp(value, _min[index], _max[index]);
+    public double Clamp(double value, int index) => Math.Clamp(value, _min.Get(index), _max.Get(index));
 }

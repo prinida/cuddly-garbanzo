@@ -29,7 +29,7 @@ public class ParameterBoundsFactory : IParameterBoundsFactory
 
         for (int i = 0; i < dimension; i++)
         {
-            if (min[i] > max[i])
+            if (min.Get(i) > max.Get(i))
             {
                 throw new ArgumentException($"min[{i}] > max[{i}].");
             }

@@ -426,3 +426,4 @@ FodyWeavers.xsd
 #*.lscache
 
 .idea/
+.kilo/

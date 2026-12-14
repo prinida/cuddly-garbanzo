@@ -13,13 +13,13 @@ public sealed class ConjugateGradientFletcherReevesOptimizer : IOptimizer
 {
     private readonly ILineSearch _lineSearch;
     private readonly IIntervalBracketing _bracketing;
-    private readonly IConjugateGradientStopChecker _stopChecker;
+    private readonly IGradientStopChecker _stopChecker;
     private readonly IConjugateGradientCoefficientCalculator _coefficientCalculator;
 
     public ConjugateGradientFletcherReevesOptimizer(
         ILineSearch lineSearch,
         IIntervalBracketing bracketing,
-        IConjugateGradientStopChecker stopChecker,
+        IGradientStopChecker stopChecker,
         IConjugateGradientCoefficientCalculator coefficientCalculator)
     {
         _lineSearch = lineSearch;
@@ -55,7 +55,7 @@ public sealed class ConjugateGradientFletcherReevesOptimizer : IOptimizer
             var newGradient = ComputeGradient(differentiable, function, x);
 
             double directionCoeff = _coefficientCalculator.Calculate(newGradient, gradient);
-            direction = newGradient.Negate().Add(direction.Scale(directionCoeff));
+            direction = direction.Scale(directionCoeff).Subtract(newGradient);
 
             if (i % restartPeriod == 0)
             {
