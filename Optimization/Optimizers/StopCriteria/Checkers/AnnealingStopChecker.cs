@@ -5,18 +5,18 @@ namespace Optimization.Optimizers.StopCriteria.Checkers;
 
 public sealed class AnnealingStopChecker : IAnnealingStopChecker
 {
-    private readonly IStopChecker _stopChecker;
+    private readonly IConvergenceStopChecker _convergenceStopChecker;
     private readonly IStopCriterion<TemperatureInfo> _temperature;
 
     public AnnealingStopChecker(
-        IStopChecker stopChecker,
+        IConvergenceStopChecker convergenceStopChecker,
         IStopCriterion<TemperatureInfo> temperature)
     {
-        _stopChecker = stopChecker;
+        _convergenceStopChecker = convergenceStopChecker;
         _temperature = temperature;
     }
 
     public bool ShouldStop(int iteration, int stagnation, double temperature)
-        => _stopChecker.ShouldStop(iteration, stagnation)
+        => _convergenceStopChecker.ShouldStop(iteration, stagnation)
         || _temperature.ShouldStop(new TemperatureInfo(temperature));
 }
