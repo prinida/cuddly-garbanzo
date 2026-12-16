@@ -2,7 +2,7 @@
 
 namespace Optimization.Functions.Interfaces;
 
-public interface IDifferentiableFunction
+public interface IDifferentiableFunction : IFunction
 {
     IVector Gradient(IVector point);
 }
