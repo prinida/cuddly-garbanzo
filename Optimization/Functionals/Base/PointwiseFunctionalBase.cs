@@ -18,11 +18,7 @@ public abstract class PointwiseFunctionalBase
         ArgumentNullException.ThrowIfNull(points);
         ArgumentNullException.ThrowIfNull(targets);
 
-        _points =
-        [
-            .. points
-                .Select(p => (p ?? throw new ArgumentException("Точка не может быть null.", nameof(points))).Clone())
-        ];
+        _points = [.. points.Select(p => (p ?? throw new ArgumentException("Точка не может быть null.", nameof(points))).Clone())];
         _targets = [.. targets];
 
         if (_points.Length == 0)
@@ -37,13 +33,20 @@ public abstract class PointwiseFunctionalBase
                 nameof(targets));
         }
 
-        int dimension = _points[0].Count;
-        
-        if (_points.Any(point => point.Count != dimension))
-            throw new ArgumentException($"Точки имеет разную размерность.", nameof(points));
-        
-        if (_targets.Any(target => !double.IsFinite(target)))
-            throw new ArgumentException($"Одно из Целевых значений не является конечным числом.", nameof(targets));
+        var dimension = _points[0].Count;
+        for (int i = 0; i < _points.Length; i++)
+        {
+            if (_points[i].Count != dimension)
+            {
+                throw new ArgumentException(
+                    $"Точка {i} имеет размерность {_points[i].Count}, ожидалась {dimension}.", nameof(points));
+            }
+
+            if (!double.IsFinite(_targets[i]))
+            {
+                throw new ArgumentException($"Целевое значение {i} не является конечным числом.", nameof(targets));
+            }
+        }
     }
 
     /// <summary>Число точек.</summary>
@@ -53,14 +56,14 @@ public abstract class PointwiseFunctionalBase
     public int PointDimension => _points[0].Count;
 
     protected IVector PointAt(int index) => _points[index];
-    
+
+    /// <summary>Остаток r_i = f(x_i) - y_i.</summary>
     protected double ResidualAt(IFunction function, int index) =>
         function.Value(_points[index]) - _targets[index];
 
     protected static IFunction RequireFunction(IFunction function)
     {
         ArgumentNullException.ThrowIfNull(function);
-        
         return function;
     }
 
@@ -103,17 +106,13 @@ public abstract class PointwiseFunctionalBase
 
             var c = coefficient(residual);
             if (c == 0)
-            {
                 continue;
-            }
 
             for (int j = 0; j < accumulator.Length; j++)
-            {
-                accumulator[j] += c * gradient[j];
-            }
+                accumulator[j] += c * gradient.Get(j);
         }
 
-        return accumulator!;
+        return accumulator!; // точек минимум одна, проверено в конструкторе
     }
 
     protected static IVector ToVector(IVectorFactory factory, double[] values)
@@ -121,7 +120,7 @@ public abstract class PointwiseFunctionalBase
         var vector = factory.Create(values.Length);
         
         for (int i = 0; i < values.Length; i++)
-            vector[i] = values[i];
+            vector.Set(i, values[i]);
 
         return vector;
     }

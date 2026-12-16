@@ -7,19 +7,9 @@ using Optimization.Functions.Interfaces;
 namespace Optimization.Functionals;
 
 /// <summary>
-/// F(f) = sqrt(sum_i (f(x_i) - y_i)^2).
-/// <para>
-/// Value(f) = ||r||, где r = Residual(f) — вектор остатков f(x_i) - y_i.
-/// Residual и Jacobian задают r и его якобиан J как есть (корень применяется
-/// только к сумме квадратов в Value и Gradient). Поэтому метод Гаусса-Ньютона,
-/// который минимизирует ||r||^2, находит тот же минимум, но значения Value и
-/// ||r||^2 различаются: Value(f)^2 == ||Residual(f)||^2.
-/// </para>
-/// <para>
-/// Gradient = J^T r / ||r||. При ||r|| = 0 (точный минимум) возвращается нулевой вектор.
-/// </para>
+/// F(f) = sqrt(sum_i ((r_i)^2)), где r_i = f(x_i) - y_i
 /// </summary>
-public sealed class L2Functional : PointwiseFunctionalBase, IDifferentiableFunctional, ILeastSquaresFunctional
+public sealed class L2Functional : PointwiseFunctionalBase, IFunctional, IDifferentiableFunctional, ILeastSquaresFunctional
 {
     private readonly IVectorFactory _vectorFactory;
     private readonly IMatrixFactory _matrixFactory;
@@ -40,7 +30,6 @@ public sealed class L2Functional : PointwiseFunctionalBase, IDifferentiableFunct
         RequireFunction(function);
 
         var sumOfSquares = 0.0;
-
         for (int i = 0; i < PointCount; i++)
         {
             var r = ResidualAt(function, i);
@@ -50,6 +39,9 @@ public sealed class L2Functional : PointwiseFunctionalBase, IDifferentiableFunct
         return Math.Sqrt(sumOfSquares);
     }
 
+    /// <summary>
+    /// sum_i (r * grad f(x_i)) / ||r||.
+    /// </summary>
     public IVector Gradient(IFunction function)
     {
         var differentiable = RequireDifferentiable(function);
@@ -64,21 +56,17 @@ public sealed class L2Functional : PointwiseFunctionalBase, IDifferentiableFunct
         return ToVector(_vectorFactory, gradient);
     }
 
-    /// <summary>r_i = f(x_i) - y_i. Для вызова нужен только IFunction.</summary>
     public IVector Residual(IFunction function)
     {
         RequireFunction(function);
 
-        IVector residual = _vectorFactory.Create(PointCount);
+        var residual = _vectorFactory.Create(PointCount);
         for (int i = 0; i < PointCount; i++)
-        {
-            residual[i] = ResidualAt(function, i);
-        }
+            residual.Set(i, ResidualAt(function, i));
 
         return residual;
     }
 
-    /// <summary>J[i][j] = d f(x_i) / d p_j, то есть строка i равна Gradient(x_i).</summary>
     public IMatrix Jacobian(IFunction function)
     {
         var differentiable = RequireDifferentiable(function);
@@ -89,18 +77,14 @@ public sealed class L2Functional : PointwiseFunctionalBase, IDifferentiableFunct
             var gradient = differentiable.Gradient(PointAt(i));
             jacobian ??= _matrixFactory.Create(PointCount, gradient.Count);
 
-            if (gradient.Count != jacobian[i].Count)
+            if (gradient.Count != jacobian.Columns)
             {
                 throw new InvalidOperationException(
-                    $"Градиент в точке {i} имеет длину {gradient.Count}, ожидалась {jacobian[i].Count}.");
+                    $"Градиент в точке {i} имеет длину {gradient.Count}, ожидалась {jacobian.Columns}.");
             }
-
-            var row = jacobian[i];
 
             for (int j = 0; j < gradient.Count; j++)
-            {
-                row[j] = gradient[j];
-            }
+                jacobian.Set(i, j, gradient.Get(j));
         }
 
         return jacobian!;

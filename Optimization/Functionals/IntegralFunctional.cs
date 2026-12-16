@@ -9,15 +9,7 @@ namespace Optimization.Functionals;
 /// <summary>
 /// F(f) = ∫_Ω f(x) dx по n-мерному параллелепипеду Ω = [a_1, b_1] x ... x [a_n, b_n].
 /// Интеграл считается тензорным произведением одномерных квадратур, сетка узлов и
-/// весов строится один раз в конструкторе, поэтому Value детерминирован.
-/// <para>
-/// Размерность области (длина lower/upper) должна совпадать с размерностью точек,
-/// которые принимает f: проверить это через IFunction нельзя.
-/// </para>
-/// <para>
-/// В Value точка передаётся в f одним и тем же объектом, координаты которого
-/// перезаписываются на каждом узле. f не должна сохранять ссылку на неё.
-/// </para>
+/// весов строится один раз в конструкторе
 /// </summary>
 public sealed class IntegralFunctional : IFunctional
 {
@@ -34,9 +26,7 @@ public sealed class IntegralFunctional : IFunctional
         int nodesPerPart = 5,
         int parts = 10,
         long maxPoints = DefaultMaxPoints)
-        : this(lower, upper, vectorFactory, new GaussLegendreQuadrature(nodesPerPart, parts), maxPoints)
-    {
-    }
+        : this(lower, upper, vectorFactory, new GaussLegendreQuadrature(nodesPerPart, parts), maxPoints) { }
 
     public IntegralFunctional(
         IVector lower,
@@ -48,7 +38,6 @@ public sealed class IntegralFunctional : IFunctional
         ArgumentNullException.ThrowIfNull(lower);
         ArgumentNullException.ThrowIfNull(upper);
         ArgumentNullException.ThrowIfNull(quadrature);
-        
         _vectorFactory = vectorFactory ?? throw new ArgumentNullException(nameof(vectorFactory));
 
         if (lower.Count == 0)
@@ -69,8 +58,8 @@ public sealed class IntegralFunctional : IFunctional
         var total = 1L;
         for (int i = 0; i < n; i++)
         {
-            var a = lower[i];
-            var b = upper[i];
+            var a = lower.Get(i);
+            var b = upper.Get(i);
             
             if (!double.IsFinite(a) || !double.IsFinite(b) || !(a < b))
             {
@@ -112,25 +101,25 @@ public sealed class IntegralFunctional : IFunctional
     {
         ArgumentNullException.ThrowIfNull(function);
 
-        var n = Dimension;
-        var point = _vectorFactory.Create(n);
-        var index = new int[n];
-        var prefix = new double[n + 1]; // prefix[i] = произведение весов по осям 0..i-1
+        var point = _vectorFactory.Create(Dimension);
+        var index = new int[Dimension];
+        var prefix = new double[Dimension + 1]; // prefix[i] = произведение весов по осям 0..i-1
+        
         prefix[0] = 1;
 
-        for (int i = 0; i < n; i++)
+        for (int i = 0; i < Dimension; i++)
         {
-            point[i] = _nodes[i][0];
+            point.Set(i, _nodes[i][0]);
             prefix[i + 1] = prefix[i] * _weights[i][0];
         }
 
         var sum = 0.0;
         while (true)
         {
-            sum += prefix[n] * function.Value(point);
+            sum += prefix[Dimension] * function.Value(point);
 
             // счётчик по осям, последняя ось меняется быстрее всех
-            var axis = n - 1;
+            var axis = Dimension - 1;
             while (axis >= 0 && ++index[axis] == _nodes[axis].Length)
             {
                 index[axis] = 0;
@@ -138,13 +127,11 @@ public sealed class IntegralFunctional : IFunctional
             }
 
             if (axis < 0)
-            {
                 break;
-            }
 
-            for (int i = axis; i < n; i++)
+            for (int i = axis; i < Dimension; i++)
             {
-                point[i] = _nodes[i][index[i]];
+                point.Set(i, _nodes[i][index[i]]);
                 prefix[i + 1] = prefix[i] * _weights[i][index[i]];
             }
         }
