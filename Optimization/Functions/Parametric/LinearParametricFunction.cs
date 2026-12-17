@@ -12,32 +12,28 @@ public sealed class LinearParametricFunction : IParametricFunction
         if (parameters.Count < 2)
             throw new ArgumentException("A linear function in R^n requires at least two parameters.", nameof(parameters));
 
-        var coefficients = new double[parameters.Count];
-        for (var i = 0; i < coefficients.Length; i++)
-            coefficients[i] = parameters.Get(i);
-
-        return new BoundLinearFunction(coefficients, parameters.Clone());
+        return new BoundLinearFunction(parameters.Clone());
     }
 
-    private sealed class BoundLinearFunction(double[] coefficients, IVector parameters)
+    private sealed class BoundLinearFunction(IVector parameters)
         : IFunction, IDifferentiableFunction
     {
         public double Value(IVector point)
         {
             ArgumentNullException.ThrowIfNull(point);
-            if (point.Count != coefficients.Length - 1)
+            if (point.Count != parameters.Count - 1)
                 throw new ArgumentException("Point dimension must be equal to the linear function dimension.", nameof(point));
 
-            var result = coefficients[0];
+            var result = parameters.Get(0);
             for (var i = 0; i < point.Count; i++)
-                result += coefficients[i + 1] * point.Get(i);
+                result += parameters.Get(i + 1) * point.Get(i);
             return result;
         }
 
         public IVector Gradient(IVector point)
         {
             ArgumentNullException.ThrowIfNull(point);
-            if (point.Count != coefficients.Length - 1)
+            if (point.Count != parameters.Count - 1)
                 throw new ArgumentException("Point dimension must be equal to the linear function dimension.", nameof(point));
 
             var gradient = parameters.Clone();
