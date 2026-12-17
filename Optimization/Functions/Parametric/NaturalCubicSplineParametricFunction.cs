@@ -21,11 +21,7 @@ public sealed class NaturalCubicSplineParametricFunction : IParametricFunction
         if (parameters.Count != _knots.Length)
             throw new ArgumentException("The number of parameters must equal the number of knots.", nameof(parameters));
 
-        var values = new double[parameters.Count];
-        for (var i = 0; i < values.Length; i++)
-            values[i] = parameters.Get(i);
-
-        return new BoundNaturalCubicSpline(_knots, values, parameters.Clone());
+        return new BoundNaturalCubicSpline(_knots, parameters.Clone());
     }
 
     private static void ValidateKnots(double[] knots)
@@ -42,7 +38,6 @@ public sealed class NaturalCubicSplineParametricFunction : IParametricFunction
     private sealed class BoundNaturalCubicSpline : IFunction, IDifferentiableFunction
     {
         private readonly double[] _knots;
-        private readonly double[] _a;
         private readonly double[] _b;
         private readonly double[] _c;
         private readonly double[] _d;
@@ -51,12 +46,14 @@ public sealed class NaturalCubicSplineParametricFunction : IParametricFunction
         private readonly double[][] _dWeights;
         private readonly IVector _parameters;
 
-        public BoundNaturalCubicSpline(double[] knots, double[] values, IVector parameters)
+        public BoundNaturalCubicSpline(double[] knots, IVector parameters)
         {
             _knots = knots;
             _parameters = parameters;
             var count = knots.Length;
-            _a = values;
+            var values = new double[count];
+            for (var i = 0; i < count; i++)
+                values[i] = parameters.Get(i);
             _b = new double[count - 1];
             _c = new double[count];
             _d = new double[count - 1];
@@ -147,7 +144,7 @@ public sealed class NaturalCubicSplineParametricFunction : IParametricFunction
         public double Value(IVector point)
         {
             var (i, dx) = Locate(point);
-            return _a[i] + dx * (_b[i] + dx * (_c[i] * 0.5 + dx * _d[i]));
+            return _parameters.Get(i) + dx * (_b[i] + dx * (_c[i] * 0.5 + dx * _d[i]));
         }
 
         public IVector Gradient(IVector point)

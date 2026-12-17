@@ -21,11 +21,7 @@ public sealed class PiecewiseLinearParametricFunction : IParametricFunction
         if (parameters.Count != _knots.Length)
             throw new ArgumentException("The number of parameters must equal the number of knots.", nameof(parameters));
 
-        var values = new double[parameters.Count];
-        for (var i = 0; i < values.Length; i++)
-            values[i] = parameters.Get(i);
-
-        return new BoundPiecewiseLinearFunction(_knots, values, parameters.Clone());
+        return new BoundPiecewiseLinearFunction(_knots, parameters.Clone());
     }
 
     private static void ValidateKnots(double[] knots)
@@ -39,7 +35,7 @@ public sealed class PiecewiseLinearParametricFunction : IParametricFunction
                 throw new ArgumentException("Knots must be finite and strictly increasing.", nameof(knots));
     }
 
-    private sealed class BoundPiecewiseLinearFunction(double[] knots, double[] values, IVector parameters)
+    private sealed class BoundPiecewiseLinearFunction(double[] knots, IVector parameters)
         : IFunction, IDifferentiableFunction
     {
         public double Value(IVector point)
@@ -47,7 +43,9 @@ public sealed class PiecewiseLinearParametricFunction : IParametricFunction
             var x = GetArgument(point);
             var i = FindSegment(x);
             var t = (x - knots[i]) / (knots[i + 1] - knots[i]);
-            return values[i] + t * (values[i + 1] - values[i]);
+            var left = parameters.Get(i);
+            var right = parameters.Get(i + 1);
+            return left + t * (right - left);
         }
 
         public IVector Gradient(IVector point)
