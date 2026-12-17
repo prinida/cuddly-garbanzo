@@ -28,8 +28,8 @@ public sealed class LinearParametricFunction : IParametricFunction
                 throw new ArgumentException("Point dimension must be equal to the linear function dimension.", nameof(point));
 
             var result = coefficients[0];
-            for (var i = 1; i < point.Count; i++)
-                result += coefficients[i] * point.Get(i);
+            for (var i = 0; i < point.Count; i++)
+                result += coefficients[i + 1] * point.Get(i);
             return result;
         }
 

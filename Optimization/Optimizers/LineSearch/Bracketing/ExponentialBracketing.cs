@@ -17,28 +17,27 @@ public sealed class ExponentialBracketing : IIntervalBracketing
 
     public Interval Bracket(Func<double, double> objective, double start)
     {
-        double h;
-        double xPrev = start;
-        double x;
-
-        double fx = objective(start);
-        double fxNext = objective(start + _initialStep);
-
-        if (fx > fxNext)
+        double fStart = objective(start);
+        double fRight = objective(start + _initialStep);
+        if (fRight < fStart)
         {
-            x = start + _initialStep;
-            h = _initialStep;
-        }
-        else
-        {
-            x = start - _initialStep;
-            h = -_initialStep;
+            return BracketAlong(objective, start, start + _initialStep, _initialStep, fRight);
         }
 
+        double fLeft = objective(start - _initialStep);
+        if (fLeft < fStart)
+        {
+            return BracketAlong(objective, start, start - _initialStep, -_initialStep, fLeft);
+        }
+
+        return new Interval(start - _initialStep, start + _initialStep);
+    }
+
+    private Interval BracketAlong(Func<double, double> objective, double xPrev, double x, double h, double fx)
+    {
         h *= 2;
         double xNext = x + h;
-        fx = objective(x);
-        fxNext = objective(xNext);
+        double fxNext = objective(xNext);
 
         for (int i = 0; fx > fxNext && !_stopChecker.ShouldStop(i); i++)
         {
@@ -50,6 +49,6 @@ public sealed class ExponentialBracketing : IIntervalBracketing
             fxNext = objective(xNext);
         }
 
-        return new Interval(xPrev, xNext);
+        return new Interval(Math.Min(xPrev, xNext), Math.Max(xPrev, xNext));
     }
 }
