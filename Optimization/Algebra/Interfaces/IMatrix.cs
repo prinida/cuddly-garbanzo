@@ -1,4 +1,4 @@
-﻿namespace Optimization.Algebra.Interfaces;
+namespace Optimization.Algebra.Interfaces;
 
 public interface IMatrix
 {
