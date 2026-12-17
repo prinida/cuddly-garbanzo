@@ -25,7 +25,7 @@ public sealed class NaturalCubicSplineParametricFunction : IParametricFunction
         for (var i = 0; i < values.Length; i++)
             values[i] = parameters.Get(i);
 
-        return new BoundNaturalCubicSpline(_knots, values);
+        return new BoundNaturalCubicSpline(_knots, values, parameters.Clone());
     }
 
     private static void ValidateKnots(double[] knots)
@@ -46,24 +46,70 @@ public sealed class NaturalCubicSplineParametricFunction : IParametricFunction
         private readonly double[] _b;
         private readonly double[] _c;
         private readonly double[] _d;
+        private readonly double[][] _bWeights;
+        private readonly double[][] _cWeights;
+        private readonly double[][] _dWeights;
+        private readonly IVector _parameters;
 
-        public BoundNaturalCubicSpline(double[] knots, double[] values)
+        public BoundNaturalCubicSpline(double[] knots, double[] values, IVector parameters)
         {
             _knots = knots;
+            _parameters = parameters;
             var count = knots.Length;
             _a = values;
             _b = new double[count - 1];
             _c = new double[count];
             _d = new double[count - 1];
+            ComputeCoefficients(knots, values, _b, _c, _d);
+
+            _bWeights = new double[count - 1][];
+            _cWeights = new double[count - 1][];
+            _dWeights = new double[count - 1][];
+            for (var segment = 0; segment < count - 1; segment++)
+            {
+                _bWeights[segment] = new double[count];
+                _cWeights[segment] = new double[count];
+                _dWeights[segment] = new double[count];
+            }
+
+            var basisB = new double[count - 1];
+            var basisC = new double[count];
+            var basisD = new double[count - 1];
+            var basisValues = new double[count];
+            for (var parameter = 0; parameter < count; parameter++)
+            {
+                Array.Clear(basisValues);
+                basisValues[parameter] = 1;
+                ComputeCoefficients(knots, basisValues, basisB, basisC, basisD);
+                for (var segment = 0; segment < count - 1; segment++)
+                {
+                    _bWeights[segment][parameter] = basisB[segment];
+                    _cWeights[segment][parameter] = basisC[segment];
+                    _dWeights[segment][parameter] = basisD[segment];
+                }
+            }
+        }
+
+        private static void ComputeCoefficients(
+            double[] knots,
+            double[] values,
+            double[] b,
+            double[] c,
+            double[] d)
+        {
+            var count = knots.Length;
+            Array.Clear(c);
 
             if (count == 2)
             {
-                _b[0] = (values[1] - values[0]) / (knots[1] - knots[0]);
+                b[0] = (values[1] - values[0]) / (knots[1] - knots[0]);
+                d[0] = 0;
                 return;
             }
 
             var h = new double[count - 1];
-            for (var i = 0; i < h.Length; i++) h[i] = knots[i + 1] - knots[i];
+            for (var i = 0; i < h.Length; i++)
+                h[i] = knots[i + 1] - knots[i];
 
             var lower = new double[count - 2];
             var diagonal = new double[count - 2];
@@ -85,17 +131,16 @@ public sealed class NaturalCubicSplineParametricFunction : IParametricFunction
                 diagonal[i] -= factor * upper[i - 1];
                 rhs[i] -= factor * rhs[i - 1];
             }
-            _c[count - 2] = rhs[^1] / diagonal[^1];
+
+            c[count - 2] = rhs[^1] / diagonal[^1];
             for (var i = diagonal.Length - 2; i >= 0; i--)
-                _c[i + 1] = (rhs[i] - upper[i] * _c[i + 2]) / diagonal[i];
-            _c[0] = 0;
-            _c[^1] = 0;
+                c[i + 1] = (rhs[i] - upper[i] * c[i + 2]) / diagonal[i];
 
             for (var i = 0; i < count - 1; i++)
             {
-                _b[i] = (values[i + 1] - values[i]) / h[i]
-                        - h[i] * (2 * _c[i] + _c[i + 1]) / 6;
-                _d[i] = (_c[i + 1] - _c[i]) / (6 * h[i]);
+                b[i] = (values[i + 1] - values[i]) / h[i]
+                       - h[i] * (2 * c[i] + c[i + 1]) / 6;
+                d[i] = (c[i + 1] - c[i]) / (6 * h[i]);
             }
         }
 
@@ -107,10 +152,16 @@ public sealed class NaturalCubicSplineParametricFunction : IParametricFunction
 
         public IVector Gradient(IVector point)
         {
-            var (i, dx) = Locate(point);
-            var derivative = _b[i] + dx * (_c[i] + 3 * _d[i] * dx);
-            var gradient = point.Clone();
-            gradient.Set(0, derivative);
+            var (segment, dx) = Locate(point);
+            var gradient = _parameters.Clone();
+            for (var parameter = 0; parameter < gradient.Count; parameter++)
+            {
+                var weight = (parameter == segment ? 1.0 : 0.0)
+                             + dx * (_bWeights[segment][parameter]
+                                     + dx * (_cWeights[segment][parameter] * 0.5
+                                             + dx * _dWeights[segment][parameter]));
+                gradient.Set(parameter, weight);
+            }
             return gradient;
         }
 

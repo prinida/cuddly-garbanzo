@@ -25,7 +25,7 @@ public sealed class PiecewiseLinearParametricFunction : IParametricFunction
         for (var i = 0; i < values.Length; i++)
             values[i] = parameters.Get(i);
 
-        return new BoundPiecewiseLinearFunction(_knots, values);
+        return new BoundPiecewiseLinearFunction(_knots, values, parameters.Clone());
     }
 
     private static void ValidateKnots(double[] knots)
@@ -39,7 +39,7 @@ public sealed class PiecewiseLinearParametricFunction : IParametricFunction
                 throw new ArgumentException("Knots must be finite and strictly increasing.", nameof(knots));
     }
 
-    private sealed class BoundPiecewiseLinearFunction(double[] knots, double[] values)
+    private sealed class BoundPiecewiseLinearFunction(double[] knots, double[] values, IVector parameters)
         : IFunction, IDifferentiableFunction
     {
         public double Value(IVector point)
@@ -54,9 +54,12 @@ public sealed class PiecewiseLinearParametricFunction : IParametricFunction
         {
             var x = GetArgument(point);
             var i = FindSegment(x);
-            var slope = (values[i + 1] - values[i]) / (knots[i + 1] - knots[i]);
-            var gradient = point.Clone();
-            gradient.Set(0, slope);
+            var t = (x - knots[i]) / (knots[i + 1] - knots[i]);
+            var gradient = parameters.Clone();
+            for (var j = 0; j < gradient.Count; j++)
+                gradient.Set(j, 0);
+            gradient.Set(i, 1 - t);
+            gradient.Set(i + 1, t);
             return gradient;
         }
 
@@ -68,7 +71,6 @@ public sealed class PiecewiseLinearParametricFunction : IParametricFunction
             return point.Get(0);
         }
 
-        // At an interior knot the right-hand derivative is used; at the last knot, the left-hand one.
         private int FindSegment(double x)
         {
             if (x <= knots[0]) return 0;

@@ -16,10 +16,11 @@ public sealed class LinearParametricFunction : IParametricFunction
         for (var i = 0; i < coefficients.Length; i++)
             coefficients[i] = parameters.Get(i);
 
-        return new BoundLinearFunction(coefficients);
+        return new BoundLinearFunction(coefficients, parameters.Clone());
     }
 
-    private sealed class BoundLinearFunction(double[] coefficients) : IFunction, IDifferentiableFunction
+    private sealed class BoundLinearFunction(double[] coefficients, IVector parameters)
+        : IFunction, IDifferentiableFunction
     {
         public double Value(IVector point)
         {
@@ -39,9 +40,10 @@ public sealed class LinearParametricFunction : IParametricFunction
             if (point.Count != coefficients.Length - 1)
                 throw new ArgumentException("Point dimension must be equal to the linear function dimension.", nameof(point));
 
-            var gradient = point.Clone();
-            for (var i = 0; i < gradient.Count; i++)
-                gradient.Set(i, coefficients[i + 1]);
+            var gradient = parameters.Clone();
+            gradient.Set(0, 1);
+            for (var i = 0; i < point.Count; i++)
+                gradient.Set(i + 1, point.Get(i));
             return gradient;
         }
     }
