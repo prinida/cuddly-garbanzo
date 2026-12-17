@@ -13,7 +13,7 @@ public static class VectorExtensions
 
         for (int i = 0; i < source.Count; i++)
         {
-            destination[i] = source[i];
+            destination.Set(i, source.Get(i));
         }
     }
 }

@@ -14,15 +14,6 @@ public class ParameterBoundsFactory : IParameterBoundsFactory
 
     public IParameterBounds Create(IVector? min, IVector? max, int dimension)
     {
-        if (min is not null && min.Count != dimension)
-        {
-            throw new ArgumentException("Minimum vector size does not match dimension.");
-        }
-        if (max is not null && max.Count != dimension)
-        {
-            throw new ArgumentException("Maximum vector size does not match dimension.");
-        }
-
         if (min is null && max is null)
         {
             return _unbounded;
@@ -38,7 +29,7 @@ public class ParameterBoundsFactory : IParameterBoundsFactory
 
         for (int i = 0; i < dimension; i++)
         {
-            if (min[i] > max[i])
+            if (min.Get(i) > max.Get(i))
             {
                 throw new ArgumentException($"min[{i}] > max[{i}].");
             }

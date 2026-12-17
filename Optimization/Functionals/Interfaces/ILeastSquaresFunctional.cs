@@ -3,7 +3,7 @@ using Optimization.Functions.Interfaces;
 
 namespace Optimization.Functionals.Interfaces;
 
-public interface ILeastSquaresFunctional
+public interface ILeastSquaresFunctional : IFunctional
 {
     IVector Residual(IFunction function);
 
